@@ -9,8 +9,9 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Тренажёр тестов</title>
 <style>
-:root{--bg:#f4f6fb;--card:#fff;--tx:#1b2333;--mut:#6b7587;--bd:#dde2ee;--pri:#2563eb;--ok:#16a34a;--okbg:#e7f7ec;--bad:#dc2626;--badbg:#fdeaea;--warn:#d97706;--warnbg:#fff4e0}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1420;--card:#192031;--tx:#e8ecf6;--mut:#9aa5ba;--bd:#2c3650;--pri:#5b8dff;--ok:#4ade80;--okbg:#12301f;--bad:#f87171;--badbg:#3a1a1c;--warn:#fbbf24;--warnbg:#3a2c10}}
+:root,[data-theme=light]{--bg:#f4f6fb;--card:#fff;--tx:#1b2333;--mut:#6b7587;--bd:#dde2ee;--pri:#2563eb;--onpri:#fff;--ok:#16a34a;--okbg:#e7f7ec;--bad:#dc2626;--badbg:#fdeaea;--warn:#d97706;--warnbg:#fff4e0}
+[data-theme=dark]{--bg:#0f1420;--card:#192031;--tx:#e8ecf6;--mut:#9aa5ba;--bd:#2c3650;--pri:#5b8dff;--onpri:#fff;--ok:#4ade80;--okbg:#12301f;--bad:#f87171;--badbg:#3a1a1c;--warn:#fbbf24;--warnbg:#3a2c10}
+@media(prefers-color-scheme:dark){:root:not([data-theme]){--bg:#0f1420;--card:#192031;--tx:#e8ecf6;--mut:#9aa5ba;--bd:#2c3650;--pri:#5b8dff;--onpri:#fff;--ok:#4ade80;--okbg:#12301f;--bad:#f87171;--badbg:#3a1a1c;--warn:#fbbf24;--warnbg:#3a2c10}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #app{max-width:760px;margin:0 auto;padding:14px 14px 40px}
@@ -19,12 +20,12 @@ h1{font-size:1.35rem;margin:6px 0 14px}h2{font-size:1.1rem;margin:0 0 10px}
 .top{display:flex;align-items:center;gap:10px;margin-bottom:10px;color:var(--mut);font-size:.9rem}
 .top b{color:var(--tx)}.bar{flex:1;height:6px;background:var(--bd);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--pri)}
 button,.btn{font:inherit;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;padding:11px 16px;cursor:pointer}
-button.p{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
+button.p{background:var(--pri);border-color:var(--pri);color:var(--onpri);font-weight:600}
 button:disabled{opacity:.45;cursor:default}
 .row{display:flex;gap:10px;flex-wrap:wrap}.row>button{flex:1;min-width:130px}
 .opt{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1.5px solid var(--bd);border-radius:10px;margin:8px 0;cursor:pointer;user-select:none}
 .opt .bx{flex:none;width:22px;height:22px;border:2px solid var(--mut);border-radius:6px;display:grid;place-items:center;font-size:15px;line-height:1;margin-top:1px}
-.opt.sel{border-color:var(--pri)}.opt.sel .bx{background:var(--pri);border-color:var(--pri);color:#fff}
+.opt.sel{border-color:var(--pri)}.opt.sel .bx{background:var(--pri);border-color:var(--pri);color:var(--onpri)}
 .opt.ok{border-color:var(--ok);background:var(--okbg)}.opt.ok .bx{background:var(--ok);border-color:var(--ok);color:#fff}
 .opt.bad{border-color:var(--bad);background:var(--badbg)}.opt.bad .bx{background:var(--bad);border-color:var(--bad);color:#fff}
 .opt.miss{border-color:var(--ok);border-style:dashed}.opt.locked{cursor:default}
@@ -38,6 +39,11 @@ label.t{display:flex;gap:10px;align-items:center;margin:10px 0}label.t input{wid
 select{font:inherit;width:100%;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
 .big{font-size:2.4rem;font-weight:700}.mut{color:var(--mut)}.stats{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .stats span{padding:4px 10px;border-radius:99px;background:var(--bd);font-size:.9rem}
+.seg.s4 label{padding:10px 4px;font-size:.92rem}
+.fc{min-height:46vh;cursor:pointer;display:flex;flex-direction:column;justify-content:center}
+.fc .a{padding:10px 12px;border-radius:10px;background:var(--okbg);color:var(--ok);margin:6px 0;font-weight:600}
+.fc hr{width:100%;border:0;border-top:1px solid var(--bd);margin:14px 0 8px}
+.cd{text-align:center}.cd .big{color:var(--pri);line-height:1.1}
 .stick{position:sticky;bottom:0;background:var(--bg);padding:10px 0 4px;margin-top:6px}
 </style>
 </head>
@@ -53,7 +59,10 @@ const fmt=n=>(Math.round(n*100)/100).toString();
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 
 let imported=LS.get('quiz.imported',[]);
-let settings=Object.assign({bank:0,mode:'100',shuffleOpts:false,penalty:true,review:'one'},LS.get('quiz.settings',{}));
+const EXAM=new Date(2026,11,29),DEF_CUSTOM={bg:'#0f1720',card:'#18232f',tx:'#e6eef5',pri:'#22c1a7'};
+let settings=Object.assign({bank:0,mode:'100',review:'one',cardsN:50,theme:{mode:'auto',custom:{...DEF_CUSTOM}}},LS.get('quiz.settings',{}));
+settings.theme.custom=Object.assign({},DEF_CUSTOM,settings.theme.custom);
+let known=LS.get('quiz.cards',{}),fc=null;
 let test=LS.get('quiz.test',null);
 let rv={i:0,filter:'all'};
 const banks=()=>[window.DEFAULT_BANK,...imported];
@@ -79,13 +88,21 @@ function startTest(){
 function viewStart(){
   const bs=banks(),saved=test&&!test.done?test:null;
   const total=(bs[settings.bank]||bs[0]).questions.length;
+  const dl=Math.round((EXAM-new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate()))/864e5);
+  const kn=(known[(bs[settings.bank]||bs[0]).name]||[]).length;
   app.innerHTML=`<h1>Тренажёр тестов</h1>
+  <div class="card cd"><div class="mut">Тест по топографической анатомии · 29.12.2026</div>${dl>0?`<div class="big">${dl}</div><div>${plDays(dl)} до теста</div>`:dl===0?'<div class="big">Сегодня!</div>':'<div>Тест уже прошёл</div>'}</div>
   ${saved?`<div class="card"><h2>Незавершённый тест</h2><p class="mut">${esc(saved.bank)}: отвечено ${Object.keys(saved.ans).length} из ${saved.questions.length}</p><div class="row"><button class="p" id="resume">Продолжить</button><button id="drop">Удалить</button></div></div>`:''}
   <div class="card"><h2>Новый тест</h2>
   <select id="bank">${bs.map((b,i)=>`<option value="${i}" ${i==settings.bank?'selected':''}>${esc(b.name)} (${b.questions.length})</option>`).join('')}</select>
   <div class="seg"><label><input type="radio" name="m" value="100" ${settings.mode==='100'?'checked':''}><span>100 случайных</span></label>
   <label><input type="radio" name="m" value="all" ${settings.mode==='all'?'checked':''}><span>Вся выборка (${total})</span></label></div>
   <button class="p" id="go" style="width:100%">Начать</button></div>
+  <div class="card"><h2>Флеш-карточки</h2><p class="mut">Выучено: ${kn} из ${total}</p>
+  <select id="cn">${[[20,'Порция: 20 карточек'],[50,'Порция: 50 карточек'],[100,'Порция: 100 карточек'],[0,'Все неизученные']].map(([v,l])=>`<option value="${v}" ${v===settings.cardsN?'selected':''}>${l}</option>`).join('')}</select>
+  <div class="row" style="margin-top:10px"><button class="p" id="fcgo">Учить</button><button id="fcrs">Сбросить прогресс</button></div></div>
+  <div class="card"><h2>Оформление</h2><div class="seg s4">${[['auto','Авто'],['light','Светлая'],['dark','Тёмная'],['custom','Своя']].map(([v,l])=>`<label><input type="radio" name="th" value="${v}" ${settings.theme.mode===v?'checked':''}><span>${l}</span></label>`).join('')}</div>
+  <div id="cust" ${settings.theme.mode==='custom'?'':'hidden'}>${[['bg','Фон'],['card','Карточки'],['tx','Текст'],['pri','Акцент']].map(([k,l])=>`<label class="t"><input type="color" data-k="${k}" value="${settings.theme.custom[k]}" style="width:44px;height:34px;padding:0"><span>${l}</span></label>`).join('')}<button id="rst">Сбросить цвета</button></div></div>
   <div class="card"><h2>Добавить выборку</h2><p class="mut">Файл JSON: массив вопросов вида <code>{"q":"текст","o":[{"t":"вариант","ok":true}]}</code>. Необязательное поле <code>img</code> — картинка к вопросу.</p>
   <div class="row"><button id="imp">Загрузить JSON…</button>${imported.length?'<button id="del">Удалить добавленные</button>':''}</div>
   <input type="file" id="file" accept=".json,application/json" hidden></div>`;
@@ -93,6 +110,12 @@ function viewStart(){
   $('#bank').onchange=e=>{settings.bank=+e.target.value;sv();viewStart()};
   document.querySelectorAll('[name=m]').forEach(r=>r.onchange=e=>{settings.mode=e.target.value;sv()});
   $('#go').onclick=startTest;
+  $('#cn').onchange=e=>{settings.cardsN=+e.target.value;sv()};
+  $('#fcgo').onclick=startCards;
+  $('#fcrs').onclick=()=>{if(confirm('Сбросить прогресс флеш-карточек для этой выборки?')){delete known[(bs[settings.bank]||bs[0]).name];LS.set('quiz.cards',known);viewStart()}};
+  document.querySelectorAll('[name=th]').forEach(r=>r.onchange=e=>{settings.theme.mode=e.target.value;sv();applyTheme();$('#cust').hidden=e.target.value!=='custom'});
+  document.querySelectorAll('[data-k]').forEach(i=>{i.oninput=()=>{settings.theme.custom[i.dataset.k]=i.value;applyTheme()};i.onchange=sv});
+  $('#rst').onclick=()=>{settings.theme.custom={...DEF_CUSTOM};sv();applyTheme();viewStart()};
   if(saved){$('#resume').onclick=viewQuiz;$('#drop').onclick=()=>{if(confirm('Удалить незавершённый тест?')){test=null;LS.del('quiz.test');viewStart()}}}
   $('#imp').onclick=()=>$('#file').click();
   if($('#del'))$('#del').onclick=()=>{if(confirm('Удалить все добавленные выборки?')){imported=[];LS.set('quiz.imported',imported);settings.bank=0;viewStart()}};
@@ -184,7 +207,54 @@ function viewReviewAll(){
   $('#b').onclick=viewResult;
 }
 
+/* ---- тема ---- */
+const THEME_VARS=['--bg','--card','--tx','--mut','--bd','--pri','--onpri','--ok','--okbg','--bad','--badbg','--warn','--warnbg'];
+function lum(h){const n=parseInt(h.slice(1),16),f=c=>{c/=255;return c<=.03928?c/12.92:Math.pow((c+.055)/1.055,2.4)};return .2126*f(n>>16)+.7152*f(n>>8&255)+.0722*f(n&255)}
+function applyTheme(){
+  const t=settings.theme,r=document.documentElement,set=(k,v)=>r.style.setProperty(k,v);
+  THEME_VARS.forEach(v=>r.style.removeProperty(v));
+  t.mode==='auto'?r.removeAttribute('data-theme'):r.setAttribute('data-theme',t.mode);
+  if(t.mode==='custom'){
+    const c=t.custom;
+    set('--bg',c.bg);set('--card',c.card);set('--tx',c.tx);set('--pri',c.pri);
+    set('--mut',`color-mix(in srgb,${c.tx} 60%,${c.bg})`);set('--bd',`color-mix(in srgb,${c.tx} 18%,${c.card})`);
+    set('--onpri',lum(c.pri)>.45?'#000':'#fff');
+    const d=lum(c.bg)<.4;
+    set('--ok',d?'#4ade80':'#16a34a');set('--okbg',d?'#12301f':'#e7f7ec');set('--bad',d?'#f87171':'#dc2626');set('--badbg',d?'#3a1a1c':'#fdeaea');set('--warn',d?'#fbbf24':'#d97706');set('--warnbg',d?'#3a2c10':'#fff4e0');
+  }
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(r).getPropertyValue('--bg').trim()||'#2563eb';
+}
+function plDays(n){const m=n%100,d=n%10;return m>10&&m<15?'дней':d===1?'день':d>1&&d<5?'дня':'дней'}
+
+/* ---- флеш-карточки ---- */
+function startCards(){
+  const b=banks()[settings.bank]||banks()[0],k=new Set(known[b.name]||[]);
+  let pool=shuffle(b.questions.map((q,i)=>Object.assign({},q,{id:i+1})).filter(q=>!k.has(q.id)));
+  if(!pool.length){alert('Все карточки выучены. Сбросьте прогресс, чтобы начать заново.');return}
+  if(settings.cardsN)pool=pool.slice(0,settings.cardsN);
+  fc={name:b.name,size:b.questions.length,queue:pool,total:pool.length,done:0,hard:0,flip:false};viewCard();
+}
+function viewCard(){
+  if(!fc.queue.length)return viewCardsEnd();
+  const q=fc.queue[0],good=q.o.filter(o=>o.ok),bad=q.o.filter(o=>!o.ok);
+  app.innerHTML=`<div class="top"><button id="x">✕</button><span>Осталось <b>${fc.queue.length}</b></span><div class="bar"><i style="width:${fc.done/fc.total*100}%"></i></div></div>
+  <div class="card fc" id="fc"><p class="qt">${esc(q.q)}</p>${q.img?`<img class="qimg" src="${esc(q.img)}" alt="">`:''}
+  ${fc.flip?`<hr>${good.map(o=>`<div class="a">✓ ${esc(o.t)}</div>`).join('')}${bad.length?`<p class="mut" style="font-size:.9rem;margin:10px 0 0">Неверные варианты: ${bad.map(o=>esc(o.t)).join('; ')}</p>`:''}`:'<p class="mut" style="margin:14px 0 0">Нажмите на карточку, чтобы увидеть ответ</p>'}</div>
+  <div class="stick row"><button id="no" ${fc.flip?'':'disabled'}>Не знаю</button><button class="p" id="yes" ${fc.flip?'':'disabled'}>Знаю</button></div>`;
+  $('#fc').onclick=()=>{fc.flip=!fc.flip;viewCard()};
+  $('#no').onclick=()=>{fc.queue.push(fc.queue.shift());fc.hard++;fc.flip=false;viewCard();scrollTo(0,0)};
+  $('#yes').onclick=()=>{const c=fc.queue.shift(),a=known[fc.name]=known[fc.name]||[];if(!a.includes(c.id))a.push(c.id);LS.set('quiz.cards',known);fc.done++;fc.flip=false;viewCard();scrollTo(0,0)};
+  $('#x').onclick=viewStart;
+}
+function viewCardsEnd(){
+  const kn=(known[fc.name]||[]).length;
+  app.innerHTML=`<h1>Порция пройдена</h1><div class="card"><div class="big">${fc.total}</div><div class="mut">карточек · ответов «Не знаю»: ${fc.hard}</div><p>Выучено всего: <b>${kn}</b> из ${fc.size}</p></div>
+  <div class="row"><button class="p" id="more">Ещё карточки</button><button id="menu">В меню</button></div>`;
+  $('#more').onclick=startCards;$('#menu').onclick=viewStart;
+}
+
 /* ---- запуск ---- */
+applyTheme();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 test&&test.done?viewResult():viewStart();
 </script>
