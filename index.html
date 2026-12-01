@@ -72,8 +72,8 @@ function startTest(){
   let qs=bank.questions.map((q,i)=>Object.assign({},q,{id:i+1}));
   const n=settings.mode==='100'?Math.min(100,qs.length):qs.length;
   const order=settings.mode==='100'?shuffle(qs).slice(0,n):shuffle(qs);
-  test={bank:bank.name,questions:order,i:0,ans:{},penalty:settings.penalty,done:false,
-    perm:Object.fromEntries(order.map(q=>[q.id,(settings.shuffleOpts?shuffle:x=>x)(q.o.map((_,i)=>i))]))};
+  test={bank:bank.name,questions:order,i:0,ans:{},penalty:true,done:false,
+    perm:Object.fromEntries(order.map(q=>[q.id,shuffle(q.o.map((_,i)=>i))]))};
   LS.set('quiz.test',test);viewQuiz();
 }
 function viewStart(){
@@ -85,8 +85,6 @@ function viewStart(){
   <select id="bank">${bs.map((b,i)=>`<option value="${i}" ${i==settings.bank?'selected':''}>${esc(b.name)} (${b.questions.length})</option>`).join('')}</select>
   <div class="seg"><label><input type="radio" name="m" value="100" ${settings.mode==='100'?'checked':''}><span>100 случайных</span></label>
   <label><input type="radio" name="m" value="all" ${settings.mode==='all'?'checked':''}><span>Вся выборка (${total})</span></label></div>
-  <label class="t"><input type="checkbox" id="so" ${settings.shuffleOpts?'checked':''}>Перемешивать варианты ответов</label>
-  <label class="t"><input type="checkbox" id="pen" ${settings.penalty?'checked':''}>Штраф за неверно отмеченные варианты (как в Moodle)</label>
   <button class="p" id="go" style="width:100%">Начать</button></div>
   <div class="card"><h2>Добавить выборку</h2><p class="mut">Файл JSON: массив вопросов вида <code>{"q":"текст","o":[{"t":"вариант","ok":true}]}</code>. Необязательное поле <code>img</code> — картинка к вопросу.</p>
   <div class="row"><button id="imp">Загрузить JSON…</button>${imported.length?'<button id="del">Удалить добавленные</button>':''}</div>
@@ -94,8 +92,6 @@ function viewStart(){
   const sv=()=>LS.set('quiz.settings',settings);
   $('#bank').onchange=e=>{settings.bank=+e.target.value;sv();viewStart()};
   document.querySelectorAll('[name=m]').forEach(r=>r.onchange=e=>{settings.mode=e.target.value;sv()});
-  $('#so').onchange=e=>{settings.shuffleOpts=e.target.checked;sv()};
-  $('#pen').onchange=e=>{settings.penalty=e.target.checked;sv()};
   $('#go').onclick=startTest;
   if(saved){$('#resume').onclick=viewQuiz;$('#drop').onclick=()=>{if(confirm('Удалить незавершённый тест?')){test=null;LS.del('quiz.test');viewStart()}}}
   $('#imp').onclick=()=>$('#file').click();
@@ -118,7 +114,7 @@ function card(q,i,{live=false,ans=null}={}){
   const a=ans||{sel:[],checked:false},revealed=!live||a.checked,sel=new Set(a.sel);
   const opts=test.perm[q.id].map((oi,k)=>{
     const o=q.o[oi],s=sel.has(oi);let cls='opt',mark=s?'✓':'';
-    if(revealed){cls+=' locked';if(s&&o.ok){cls+=' ok';mark='✓'}else if(s){cls+=' bad';mark='✕'}else if(o.ok){cls+=' miss'}}
+    if(revealed){if(!live)cls+=' locked';if(s&&o.ok){cls+=' ok';mark='✓'}else if(s){cls+=' bad';mark='✕'}else if(o.ok){cls+=' miss'}}
     else if(s)cls+=' sel';
     return `<div class="${cls}" data-oi="${oi}"><span class="bx">${mark}</span><span>${esc(o.t)}${revealed&&!s&&o.ok?'<small>верный ответ</small>':''}</span></div>`;
   }).join('');
@@ -140,11 +136,12 @@ function viewQuiz(){
   const last=test.i===n-1;
   app.innerHTML=`<div class="top"><button id="exit">✕</button><span>Вопрос <b>${test.i+1}</b> из ${n}</span><div class="bar"><i style="width:${test.i/n*100}%"></i></div><button id="fin">Завершить</button></div>
   ${card(q,test.i+1,{live:true,ans:a})}
-  <div class="stick row"><button id="chk" ${a.checked||!a.sel.length?'disabled':''}>Проверить</button><button class="p" id="nxt">${last?'Завершить тест':'Следующий вопрос'}</button></div>`;
-  if(!a.checked)app.querySelectorAll('.opt').forEach(el=>el.onclick=()=>{
+  <div class="stick row"><button id="pv" style="flex:0 0 56px;min-width:0" ${test.i?'':'disabled'}>←</button><button id="chk" ${a.sel.length?'':'disabled'}>Проверить</button><button class="p" id="nxt">${last?'Завершить тест':'Следующий вопрос'}</button></div>`;
+  app.querySelectorAll('.opt').forEach(el=>el.onclick=()=>{
     const oi=+el.dataset.oi,k=a.sel.indexOf(oi);k<0?a.sel.push(oi):a.sel.splice(k,1);
-    LS.set('quiz.test',test);viewQuiz();
+    a.checked=false;LS.set('quiz.test',test);viewQuiz();
   });
+  $('#pv').onclick=()=>{test.i--;LS.set('quiz.test',test);viewQuiz();scrollTo(0,0)};
   $('#chk').onclick=()=>{a.checked=true;LS.set('quiz.test',test);viewQuiz()};
   $('#nxt').onclick=()=>{if(last)return finish();test.i++;LS.set('quiz.test',test);viewQuiz();scrollTo(0,0)};
   $('#fin').onclick=()=>{if(confirm('Завершить тест сейчас? Неотвеченные вопросы получат 0 баллов.'))finish()};
